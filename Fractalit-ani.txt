@@ -1,0 +1,144 @@
+// Mandelbrot 3D Iteration Building Viewer
+// Height = iteration count
+// Infinite = Black
+// Drag = Rotate
+// Click = Toggle stack animation
+
+int gridSize = 20;
+int maxComputeIter = 50;
+
+float cellSize;
+int[][] iterGrid;
+
+float rotX = PI/6;
+float rotY = 0;
+
+boolean stacking = false;
+float animOffset = 0;
+
+void setup() {
+  fullScreen(P3D);
+  cellSize = width / (float)gridSize;
+  iterGrid = new int[gridSize][gridSize];
+  computeMandelbrot();
+}
+
+void draw() {
+  background(15);
+  lights();
+
+  translate(width/2, height/2, -1200);
+  rotateX(rotX);
+  rotateY(rotY);
+  translate(-width/2, -height/2);
+
+  if (stacking && animOffset < cellSize * 10) {
+    animOffset += 2;
+  }
+
+  for (int x = 0; x < gridSize; x++) {
+    for (int y = 0; y < gridSize; y++) {
+
+      int iter = iterGrid[x][y];
+
+      if (iter >= maxComputeIter) {
+        // Infinite region (black core)
+        pushMatrix();
+        translate(x * cellSize + cellSize/2,
+                  y * cellSize + cellSize/2,
+                  0);
+        fill(0);
+        stroke(255);
+        box(cellSize * 0.7);
+        popMatrix();
+      } 
+      else {
+        // Stack cubes according to iteration count
+        for (int h = 0; h < iter; h++) {
+
+          pushMatrix();
+          translate(x * cellSize + cellSize/2,
+                    y * cellSize + cellSize/2,
+                    -h * (cellSize * 0.8) - (stacking ? animOffset : 0));
+
+          applyColor(iter);
+          box(cellSize * 0.7);
+
+          popMatrix();
+        }
+      }
+    }
+  }
+}
+
+void computeMandelbrot() {
+
+  for (int x = 0; x < gridSize; x++) {
+    for (int y = 0; y < gridSize; y++) {
+
+      float a = map(x, 0, gridSize, -2.0, 1.0);
+      float b = map(y, 0, gridSize, -1.5, 1.5);
+
+      iterGrid[x][y] = mandelbrot(a, b);
+    }
+  }
+}
+
+int mandelbrot(float a, float b) {
+
+  float ca = a;
+  float cb = b;
+  int n = 0;
+
+  while (n < maxComputeIter) {
+
+    float aa = a*a - b*b;
+    float bb = 2*a*b;
+
+    a = aa + ca;
+    b = bb + cb;
+
+    if (a*a + b*b > 4) break;
+
+    n++;
+  }
+
+  return n;
+}
+
+void applyColor(int iteration) {
+
+  stroke(0);
+
+  if (iteration >= 1 && iteration <= 4) {
+    fill(0, 0, 255);            // Blue
+  }
+  else if (iteration == 5) {
+    fill(0, 255, 0);            // Green
+  }
+  else if (iteration == 6 || iteration == 7) {
+    fill(255, 255, 0);          // Yellow
+  }
+  else if (iteration == 8) {
+    fill(255, 105, 180);        // Rose
+  }
+  else if (iteration == 9) {
+    fill(255, 140, 0);          // Orange
+  }
+  else if (iteration == 10) {
+    fill(255, 20, 147);         // Pink
+  }
+  else {
+    fill(148, 0, 211);          // Violet
+  }
+}
+
+void mouseDragged() {
+  rotY += (mouseX - pmouseX) * 0.01;
+  rotX += (mouseY - pmouseY) * 0.01;
+}
+
+void mousePressed() {
+  stacking = !stacking;
+  if (!stacking) animOffset = 0;
+}
